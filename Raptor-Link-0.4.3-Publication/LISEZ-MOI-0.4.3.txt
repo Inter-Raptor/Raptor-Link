@@ -1,0 +1,44 @@
+RAPTOR LINK 0.4.3 — PRÉVERSION PORTABLE
+========================================
+Base : archive exacte 0.4.2 Core 2.
+
+1. Quitter Raptor Link 0.4.2 depuis son icône Windows (pas seulement fermer la fenêtre).
+2. Extraire TOUTE cette archive dans un nouveau dossier, ne pas écraser la 0.4.2.
+3. Si nécessaire, installer Python 3.13 x64. Le test iCUE nécessite PySide6 6.8.3, déjà utilisé dans les diagnostics. MQTT nécessite paho-mqtt 2.1.0. Pour les installer, lancer Installer-dependances-optionnelles.cmd (installation dans .venv-raptor, sans modifier Python global).
+4. Double-cliquer Lancer-Raptor-Link-0.4.3.cmd. Les fichiers de la version stable ne sont pas modifiés. La configuration existante est copiée une seule fois dans %LOCALAPPDATA%\AuroraWLED-043-preview.
+5. La nouvelle page simple permet de choisir le profil iCUE, activer le suivi, puis choisir directement pour chaque WLED : preset, synchronisation d’un périphérique iCUE, extinction ou associations avancées. Les choix complets sont enregistrés immédiatement. Ajouter un WLED depuis cette page ne nécessite pas de créer une association LED. Le bouton Mode avancé ouvre l’ancienne interface et tous ses réglages ; Mode simplifié revient à la nouvelle page. Les réglages essentiels d’inactivité et de RGB Corsair sont disponibles via Réglages.
+6. Clic droit sur l'icône : Marche forcée / Marche automatique / Éteint, Profils iCUE. Marche forcée ignore l'inactivité mais respecte les horaires explicites. Éteint et Blanc incluent aussi les Corsair si l’option RGB Corsair est cochée puis enregistrée. Le délai par ruban et les automatismes existants restent disponibles.
+7. MQTT : activer, saisir adresse, port, utilisateur, mot de passe, préfixe. Activer découverte HA si souhaité. Broker local MQTT sans TLS (ne pas exposer sur Internet). Le mot de passe est stocké localement dans controls.json, en clair comme la configuration d'un client MQTT local ; ne pas partager ce fichier. Le préfixe doit être unique par instance. Commandes non retenues (retain=false).
+   raptor-link/power/set         ON / OFF
+   raptor-link/brightness/set    0 à 255
+   raptor-link/mode/set          auto / force / off
+   raptor-link/profile/set       UUID ou nom unique
+   raptor-link/action/set        normal / off / white / next / previous / toggle
+   raptor-link/cooling/set       index du préréglage configuré (commence à 0)
+   États publiés : power/state, brightness/state, mode/state, profile/state, profile/id, availability.
+   États de marche et de luminosité = consignes, pas confirmation physique des rubans. Aucun état de ventilation réel n'est déduit de l'envoi d'une commande.
+   Pour BILRESA : topic exact zigbee2mqtt/Variateur_Rouge (adapter si besoin), actions on, off, on_double, brightness_move_to_level. Les doubles messages rapprochés sont filtrés.
+8. Refroidissement : importer FACULTATIVEMENT des identifiants de boutons Stream Deck existants ou saisir des identifiants validés. Stream Deck n'est pas nécessaire pour exécuter les commandes. Tester chaque préréglage à faible charge et surveiller les températures. Pas de changement automatique lié aux ambiances. Une activation de profil iCUE peut modifier d'autres réglages natifs (macros/refroidissement).
+
+LIMITES DE CETTE PRÉVERSION
+- Aucun test Windows complet ni test MQTT sur un broker réel réalisé pour ce paquet.
+- Lecture du profil iCUE fondée sur le diagnostic V3 (identifiant unique dans le flux brut, toutes les 2 secondes, conservation du dernier profil en cas d'échec). Interface Corsair interne non documentée et susceptible de changer.
+- Extinction et blanc fixe iCUE intégrés (option désactivée par défaut). Le variateur règle aussi le blanc fixe, mais pas les animations natives iCUE. Pas de remontée des températures/RPM ni de lecture du mode de refroidissement réel.
+- Luminosité des presets WLED à confirmer sur matériel (les presets peuvent contenir leur propre luminosité).
+- Pas d'installeur NSIS compilé pour cette préversion ; le projet contient le runtime Windows et le lanceur de la base 0.4.2.
+- La 0.4.2 reste disponible : quitter la préversion, puis rouvrir l'ancienne version.
+
+CORRECTIF 2 : activation immédiate, état MQTT séparé, dépendances isolées.
+Si la première préversion a remplacé paho-mqtt utilisé par ESPHome, quitter Raptor Link puis restaurer paho-mqtt global avec py -3.13 -m pip install paho-mqtt==1.6.1. Le correctif utilise son propre environnement.
+
+CORRECTIF 3 : RGB Corsair blanc/noir/restitution, extinction automatique optionnelle des Corsair. Le contrôle SDK a été validé dans un test autonome ; intégration Windows à tester.
+
+CORRECTIF 4 : listes des presets WLED chargées automatiquement, statut distinct pour chaque appareil, enregistrement dédié des associations sans modifier MQTT ou les autres réglages.
+
+CORRECTIF 5 : page d’accueil simplifiée entièrement indépendante, ancienne interface avancée conservée, choix contextuels et enregistrement ciblé par profil. Tests Python et JavaScript simulés, validation HTTP en démonstration ; rendu Chromium local bloqué par l’environnement, à vérifier sur Windows.
+
+CORRECTIF 6 : après extinction, réveil des flux RGB par HTTP avec secours UDP, contrôle du rallumage des presets via lecture d'état et réessai temporisé, réapplication de l'état autonome après retour réseau. 72 tests Python réussis (dont 3 tests de régression de rallumage avec WLED simulé). Les délais d'inactivité, les horaires et les associations par profil restent inchangés. Validation sur les WLED réels nécessaire.
+
+CORRECTIF 7 : les WLED ajoutés sans association active retrouvent leur animation locale après une extinction demandée par Raptor Link (mode manuel ou inactivité). Le moteur restaure seulement la mise sous tension, sans imposer de preset, couleur ni luminosité. Une fois la reprise confirmée, les commandes manuelles externes sont respectées. L'état HOLD reste réservé à l'attente de source. 75 tests Python réussis ; validation physique nécessaire. Ce correctif ne résout pas une éventuelle absence de détection du profil iCUE.
+
+CORRECTIF 8 : variateur transmis pendant le déplacement (regroupement toutes les 100 ms environ), commande de luminosité distincte du preset ou de l'animation locale, sans rechargement du preset. Les WLED autonomes suivent la consigne après le premier réglage explicite du variateur ; la luminosité individuelle configurée reste un plafond. Le blanc Corsair est réglable, pas les animations natives Corsair. Le bouton Extinction automatique ouvre la durée (minutes ou secondes) et la sélection individuelle des WLED et des LED Corsair. En enregistrant cette sélection, les WLED cochés héritent du délai commun, les autres ignorent l'inactivité ; les anciens délais individuels sont donc remplacés pour les WLED concernés. Le verrouillage Windows et les horaires restent indépendants. 78 tests Python et test JS simulé réussis ; validation physique et rendu Windows nécessaires.

@@ -1,0 +1,8 @@
+RAPTOR LINK 0.4.3 — candidat de publication / release candidate
+
+FR : application Windows 64 bits, interface simple et avancée. Ajouter les WLED, choisir un profil iCUE et les presets ou sources RGB associés. Le profil actif est vérifié toutes les 2 secondes environ. Les réglages permettent de choisir l’extinction automatique, la luminosité et le démarrage Windows. MQTT est facultatif.
+EN: Windows x64 application, simple and advanced interfaces. Add WLED controllers, choose an iCUE profile and assign presets or RGB sources. Active profile is checked about every two seconds. Settings include idle shutdown, brightness and Windows startup. MQTT is optional.
+
+Limitations: iCUE native animation brightness is not controlled; fixed white brightness is supported. iCUE profile control uses an undocumented interface and may change with iCUE updates. Cooling control is experimental and opt-in. Local MQTT, no TLS.
+
+https://github.com/Inter-Raptor/Raptor-Link

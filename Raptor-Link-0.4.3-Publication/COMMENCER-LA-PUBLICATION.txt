@@ -1,0 +1,10 @@
+RAPTOR LINK 0.4.3 - PREPARATION DE PUBLICATION
+
+1. Extraire cette archive en entier.
+2. Si Git n'est pas installe, installer Git for Windows (https://git-scm.com/download/win).
+3. Lancer Publier-code-GitHub.cmd, confirmer le transfert, puis se connecter a GitHub si Git le demande. Le script clone la branche release/0.4.3-mqtt, copie le candidat, montre la liste des fichiers modifies, puis demande une seconde confirmation avant commit/push. Aucun token a copier. Ne modifie pas main, ne publie pas de release.
+4. Sur https://github.com/Inter-Raptor/Raptor-Link/actions, ouvrir la compilation Build Raptor Link 0.4.3 release candidate. Si elle reussit, recuperer l'artifact Raptor-Link-Setup-0.4.3-RC contenant le .exe et le SHA256. L'installation embarque les dependances si la verification du build passe.
+5. Tester le .exe sur Windows (mise a niveau, sauvegarde/migration, demarrage, iCUE, MQTT). Les tests Linux ne valident pas NSIS, Windows ni le materiel. Voir NOTES-0.4.3.md pour les limites et la checklist.
+6. Apres validation et revue des licences tierces, fusionner le code dans main et preparer la release stable v0.4.3 avec le .exe et le SHA256. Ne pas publier de tag de preversion : les anciens clients peuvent proposer les prereleases.
+
+Le workflow de compilation a deja ete ajoute a la branche distante. Il ne declenche aucune release publique. Le script Git n'a pas ete execute dans cet environnement (pas de connexion reseau Git ni PowerShell Windows).

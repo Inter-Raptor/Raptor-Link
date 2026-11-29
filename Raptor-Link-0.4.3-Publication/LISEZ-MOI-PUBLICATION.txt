@@ -1,0 +1,22 @@
+CANDIDAT DE PUBLICATION - NON DIFFUSER COMME VERSION STABLE
+Base : preversion 8 testee par l'auteur.
+Compilation Windows x64 : installer NSIS et Python 3.13 sur la machine de build,
+puis lancer raptor-build/Build-Installer.ps1. Les dependances Qt et MQTT sont
+stagees dans le runtime embarque. Aucune installation Python sur le PC final
+n'est prevue. La taille finale sera plus importante a cause de Qt.
+L'installeur conserve les dossiers et raccourcis historiques, sauvegarde les
+configurations et propose d'importer la preversion explicitement.
+A valider sur Windows : compilation, mise a niveau 0.4.2, installation vierge
+sans Python, migration preversion 8, retour au logiciel et commandes iCUE/MQTT.
+Le bandeau de mise a jour ne propose que les releases stables. Les anciennes
+versions acceptent aussi les prereleases : conserver le futur tag en brouillon
+jusqu'a validation de l'installeur. Ne pas publier de tag de test 0.4.3.
+
+Réglages simplifiés : démarrer avec Windows, démarrer près de l’horloge (indépendant). Les préférences sont conservées en portable mais l’inscription Windows est effectuée uniquement par la version installée.
+MQTT (préfixe par défaut raptor-link, retain=false) :
+  raptor-link/action/set : next, previous, off, normal, white
+  raptor-link/power/set : ON, OFF
+  raptor-link/brightness/set : entier de 0 à 255
+  raptor-link/profile/set : nom exact ou UUID
+L’extinction concerne les WLED activés et Corsair si le contrôle RGB Corsair est activé. La luminosité native animée iCUE n’est pas pilotée. Deux boutons suivant/précédent sont ajoutés à la découverte HA.
+Cycle MQTT : next et previous tournent en boucle dans l'ordre des profils sélectionnés (ou tous les profils disponibles si aucune sélection). Les commandes relatives sont résolues dans le worker iCUE après les lectures de profil, pas à l'arrivée du message. Les tests simulent les confirmations iCUE ; un broker et le matériel réels restent nécessaires pour valider.
