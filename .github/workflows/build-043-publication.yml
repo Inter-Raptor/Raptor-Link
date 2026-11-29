@@ -60,11 +60,20 @@ jobs:
           }
       - name: Build offline installer
         run: |
-          & ./raptor-build/Build-Installer.ps1
-          if (!(Test-Path Raptor-Link-Setup-0.4.3-RC.exe)) { throw "Installer missing" }
-          Copy-Item Raptor-Link-Setup-0.4.3-RC.exe Raptor-Link-Setup-0.4.3.exe -Force
-          $hash = (Get-FileHash Raptor-Link-Setup-0.4.3.exe -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  Raptor-Link-Setup-0.4.3.exe" | Set-Content Raptor-Link-Setup-0.4.3.sha256 -Encoding ascii
+          $project = (Get-Location).Path
+          $candidate = Join-Path $project 'Raptor-Link-Setup-0.4.3-RC.exe'
+          $installer = Join-Path $project 'Raptor-Link-Setup-0.4.3.exe'
+          $checksum = Join-Path $project 'Raptor-Link-Setup-0.4.3.sha256'
+          Push-Location $project
+          try {
+            & (Join-Path $project 'raptor-build/Build-Installer.ps1')
+          } finally {
+            Pop-Location
+          }
+          if (!(Test-Path -LiteralPath $candidate)) { throw "Installer missing: $candidate" }
+          Copy-Item -LiteralPath $candidate -Destination $installer -Force
+          $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  Raptor-Link-Setup-0.4.3.exe" | Set-Content -LiteralPath $checksum -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:
           name: Raptor-Link-Setup-0.4.3
