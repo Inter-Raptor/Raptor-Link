@@ -1,0 +1,67 @@
+name: Build Raptor Link 0.4.3 release candidate
+
+on:
+  push:
+    branches: [release/0.4.3-mqtt]
+    paths:
+      - 'Raptor-Link-0.3.4-Projet/RaptorLink/**'
+      - 'Raptor-Link-0.3.4-Projet/raptor-build/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Raptor-Link-0.3.4-Projet
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify candidate
+        run: |
+          if (!(Test-Path raptor-build/Build-Installer.ps1)) { throw "0.4.3 source missing" }
+          if (!(Select-String -Path RaptorLink/support.py -Pattern 'APP_VERSION = "0.4.3"' -Quiet)) { throw "Wrong source version" }
+          if (Test-Path RaptorLink/Configuration-Vivien.json) { throw "Private configuration must not be included" }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          architecture: x64
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Build native MSI helper
+        shell: cmd
+        run: |
+          cl /nologo /std:c++17 /O2 /EHsc /MT /utf-8 /Fe:RaptorLink\native\msi_bridge.exe RaptorLink\native\msi_bridge.cpp ole32.lib oleaut32.lib
+          if errorlevel 1 exit /b 1
+      - name: Regression tests
+        run: |
+          & ./RaptorLink/runtime/python.exe -m unittest discover -s raptor-build -p "test_*.py"
+          if ($LASTEXITCODE -ne 0) { throw "Python tests failed" }
+          Get-ChildItem RaptorLink/web -Filter *.js | ForEach-Object {
+            node --check $_.FullName
+            if ($LASTEXITCODE -ne 0) { throw "JavaScript syntax failure" }
+          }
+          node raptor-build/test-simple-ui.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Simple UI test failed" }
+      - name: Install NSIS
+        run: |
+          if (!(Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) {
+            choco install nsis -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "NSIS installation failed" }
+          }
+      - name: Build self-contained installer
+        run: |
+          & ./raptor-build/Build-Installer.ps1
+          if (!(Test-Path Raptor-Link-Setup-0.4.3-RC.exe)) { throw "Missing installer" }
+          (Get-FileHash Raptor-Link-Setup-0.4.3-RC.exe -Algorithm SHA256).Hash | Set-Content Raptor-Link-Setup-0.4.3-RC.sha256 -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Raptor-Link-Setup-0.4.3-RC
+          path: |
+            Raptor-Link-0.3.4-Projet/Raptor-Link-Setup-0.4.3-RC.exe
+            Raptor-Link-0.3.4-Projet/Raptor-Link-Setup-0.4.3-RC.sha256
+          if-no-files-found: error
